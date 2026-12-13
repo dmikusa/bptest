@@ -205,7 +205,7 @@ func (d *DetectTest) setEnv() map[string]*string {
 		} else {
 			origEnv[key] = nil
 		}
-		os.Setenv(key, value)
+		_ = os.Setenv(key, value)
 	}
 	return origEnv
 }
@@ -214,9 +214,9 @@ func (d *DetectTest) setEnv() map[string]*string {
 func (d *DetectTest) restoreEnv(origEnv map[string]*string) {
 	for key, value := range origEnv {
 		if value == nil {
-			os.Unsetenv(key)
+			_ = os.Unsetenv(key)
 		} else {
-			os.Setenv(key, *value)
+			_ = os.Setenv(key, *value)
 		}
 	}
 }

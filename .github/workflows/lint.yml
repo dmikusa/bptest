@@ -29,6 +29,3 @@ jobs:
       with:
         version: latest
         args: --timeout 3m0s
-        # Only gate issues introduced by the pull request; the repo has
-        # pre-existing errcheck/staticcheck findings that are out of scope.
-        only-new-issues: true

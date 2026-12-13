@@ -239,7 +239,7 @@ func (b *BuildTest) setEnv() map[string]*string {
 		} else {
 			origEnv[key] = nil
 		}
-		os.Setenv(key, value)
+		_ = os.Setenv(key, value)
 	}
 	return origEnv
 }
@@ -248,9 +248,9 @@ func (b *BuildTest) setEnv() map[string]*string {
 func (b *BuildTest) restoreEnv(origEnv map[string]*string) {
 	for key, value := range origEnv {
 		if value == nil {
-			os.Unsetenv(key)
+			_ = os.Unsetenv(key)
 		} else {
-			os.Setenv(key, *value)
+			_ = os.Setenv(key, *value)
 		}
 	}
 }
@@ -494,7 +494,9 @@ func (b *BuildTest) buildContext() libcnb.BuildContext {
 			Bindings:    bindings,
 			Environment: b.platformEnv,
 		},
-		StackID: b.stackID,
+		// libcnb marks StackID as deprecated but still populates and supports it
+		// for stack-based buildpacks, and provides no replacement field.
+		StackID: b.stackID, //nolint:staticcheck // no non-deprecated equivalent exists
 	}
 
 	// Set target info if provided
