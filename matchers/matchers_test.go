@@ -614,7 +614,7 @@ func TestHaveLayers_FailureMessages(t *testing.T) {
 
 	// Test failure message shows missing layers
 	matcher := HaveLayers("jdk", "nodejs", "python")
-	matcher.Match(result) // Must call Match first to populate state
+	_, _ = matcher.Match(result) // Must call Match first to populate state
 	msg := matcher.FailureMessage(result)
 	g.Expect(msg).To(ContainSubstring("nodejs"))
 	g.Expect(msg).To(ContainSubstring("python"))
@@ -622,7 +622,7 @@ func TestHaveLayers_FailureMessages(t *testing.T) {
 
 	// Test negated failure message
 	matcher = HaveLayers("jdk")
-	matcher.Match(result)
+	_, _ = matcher.Match(result)
 	msg = matcher.NegatedFailureMessage(result)
 	g.Expect(msg).To(ContainSubstring("not to have all layers"))
 }
@@ -679,28 +679,28 @@ func TestHaveExactlyLayers_FailureMessages(t *testing.T) {
 
 	// Test failure message for missing layers
 	matcher := HaveExactlyLayers("jdk", "jre", "maven")
-	matcher.Match(result) // Must call Match first to populate state
+	_, _ = matcher.Match(result) // Must call Match first to populate state
 	msg := matcher.FailureMessage(result)
 	g.Expect(msg).To(ContainSubstring("maven"))
 	g.Expect(msg).To(ContainSubstring("missing"))
 
 	// Test failure message for extra layers
 	matcher = HaveExactlyLayers("jdk")
-	matcher.Match(result)
+	_, _ = matcher.Match(result)
 	msg = matcher.FailureMessage(result)
 	g.Expect(msg).To(ContainSubstring("jre"))
 	g.Expect(msg).To(ContainSubstring("extra"))
 
 	// Test failure message for both missing and extra
 	matcher = HaveExactlyLayers("jdk", "maven")
-	matcher.Match(result)
+	_, _ = matcher.Match(result)
 	msg = matcher.FailureMessage(result)
 	g.Expect(msg).To(ContainSubstring("maven"))
 	g.Expect(msg).To(ContainSubstring("jre"))
 
 	// Test negated failure message
 	matcher = HaveExactlyLayers("jdk", "jre")
-	matcher.Match(result)
+	_, _ = matcher.Match(result)
 	msg = matcher.NegatedFailureMessage(result)
 	g.Expect(msg).To(ContainSubstring("not to have exactly"))
 }
@@ -758,18 +758,18 @@ func TestHaveFile_FailureMessages(t *testing.T) {
 
 	// Test failure message
 	matcher := HaveFile("bin/java")
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg := matcher.FailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("jdk"))
 	g.Expect(msg).To(ContainSubstring("bin/java"))
 	g.Expect(msg).To(ContainSubstring("does not exist"))
 
 	// Create file for negated test
-	os.MkdirAll(filepath.Join(layer.Path(), "bin"), 0755)
-	os.WriteFile(filepath.Join(layer.Path(), "bin/java"), []byte(""), 0755)
+	g.Expect(os.MkdirAll(filepath.Join(layer.Path(), "bin"), 0755)).To(Succeed())
+	g.Expect(os.WriteFile(filepath.Join(layer.Path(), "bin/java"), []byte(""), 0755)).To(Succeed())
 
 	// Test negated failure message
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg = matcher.NegatedFailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("not to have file"))
 }
@@ -822,8 +822,12 @@ func TestHaveFileWithContents_FailureMessages(t *testing.T) {
 		layer.Build = true
 
 		// Create the layer directory and write file
-		os.MkdirAll(layer.Path, 0755)
-		os.WriteFile(filepath.Join(layer.Path, "version"), []byte("17.0.1"), 0644)
+		if err := os.MkdirAll(layer.Path, 0755); err != nil {
+			return libcnb.BuildResult{}, err
+		}
+		if err := os.WriteFile(filepath.Join(layer.Path, "version"), []byte("17.0.1"), 0644); err != nil {
+			return libcnb.BuildResult{}, err
+		}
 
 		result := libcnb.NewBuildResult()
 		result.Layers = append(result.Layers, layer)
@@ -835,20 +839,20 @@ func TestHaveFileWithContents_FailureMessages(t *testing.T) {
 
 	// Test failure message for file not found
 	matcher := HaveFileWithContents("nonexistent", "content")
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg := matcher.FailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("does not exist"))
 
 	// Test failure message for wrong contents
 	matcher = HaveFileWithContents("version", "11.0.0")
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg = matcher.FailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("11.0.0"))
 	g.Expect(msg).To(ContainSubstring("17.0.1"))
 
 	// Test negated failure message
 	matcher = HaveFileWithContents("version", "17.0.1")
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg = matcher.NegatedFailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("not to have contents"))
 }
@@ -877,8 +881,12 @@ func TestHaveFileWithPerms(t *testing.T) {
 			return libcnb.BuildResult{}, err
 		}
 		if err := os.WriteFile(filepath.Join(layer.Path, "bin", "java"), []byte("#!/bin/bash"), 0755); err != nil {
-			os.MkdirAll(filepath.Join(layer.Path, "bin"), 0755)
-			os.WriteFile(filepath.Join(layer.Path, "bin", "java"), []byte("#!/bin/bash"), 0755)
+			if err := os.MkdirAll(filepath.Join(layer.Path, "bin"), 0755); err != nil {
+				return libcnb.BuildResult{}, err
+			}
+			if err := os.WriteFile(filepath.Join(layer.Path, "bin", "java"), []byte("#!/bin/bash"), 0755); err != nil {
+				return libcnb.BuildResult{}, err
+			}
 		}
 		if err := os.WriteFile(filepath.Join(layer.Path, "config.txt"), []byte("config"), 0644); err != nil {
 			return libcnb.BuildResult{}, err
@@ -906,8 +914,12 @@ func TestHaveFileWithPerms_FailureMessages(t *testing.T) {
 		layer.Build = true
 
 		// Create the layer directory and write file
-		os.MkdirAll(layer.Path, 0755)
-		os.WriteFile(filepath.Join(layer.Path, "script.sh"), []byte("#!/bin/bash"), 0755)
+		if err := os.MkdirAll(layer.Path, 0755); err != nil {
+			return libcnb.BuildResult{}, err
+		}
+		if err := os.WriteFile(filepath.Join(layer.Path, "script.sh"), []byte("#!/bin/bash"), 0755); err != nil {
+			return libcnb.BuildResult{}, err
+		}
 
 		result := libcnb.NewBuildResult()
 		result.Layers = append(result.Layers, layer)
@@ -919,20 +931,20 @@ func TestHaveFileWithPerms_FailureMessages(t *testing.T) {
 
 	// Test failure message for file not found
 	matcher := HaveFileWithPerms("nonexistent", 0755)
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg := matcher.FailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("does not exist"))
 
 	// Test failure message for wrong permissions
 	matcher = HaveFileWithPerms("script.sh", 0644)
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg = matcher.FailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("0644"))
 	g.Expect(msg).To(ContainSubstring("0755"))
 
 	// Test negated failure message
 	matcher = HaveFileWithPerms("script.sh", 0755)
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg = matcher.NegatedFailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("not to have permissions"))
 }
@@ -986,7 +998,7 @@ func TestBeBuildLayer_FailureMessages(t *testing.T) {
 	layer := result.Layer("jdk")
 
 	matcher := BeBuildLayer()
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg := matcher.FailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("jdk"))
 	g.Expect(msg).To(ContainSubstring("build layer"))
@@ -1003,7 +1015,7 @@ func TestBeBuildLayer_FailureMessages(t *testing.T) {
 	result = bptest.NewBuildTest().ExecuteT(t, builder)
 	layer = result.Layer("jdk")
 
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg = matcher.NegatedFailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("not to be a build layer"))
 }
@@ -1057,7 +1069,7 @@ func TestBeLaunchLayer_FailureMessages(t *testing.T) {
 	layer := result.Layer("jdk")
 
 	matcher := BeLaunchLayer()
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg := matcher.FailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("launch layer"))
 
@@ -1073,7 +1085,7 @@ func TestBeLaunchLayer_FailureMessages(t *testing.T) {
 	result = bptest.NewBuildTest().ExecuteT(t, builder)
 	layer = result.Layer("jdk")
 
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg = matcher.NegatedFailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("not to be a launch layer"))
 }
@@ -1127,7 +1139,7 @@ func TestBeCacheLayer_FailureMessages(t *testing.T) {
 	layer := result.Layer("jdk")
 
 	matcher := BeCacheLayer()
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg := matcher.FailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("cache layer"))
 
@@ -1143,7 +1155,7 @@ func TestBeCacheLayer_FailureMessages(t *testing.T) {
 	result = bptest.NewBuildTest().ExecuteT(t, builder)
 	layer = result.Layer("jdk")
 
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg = matcher.NegatedFailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("not to be a cache layer"))
 }
@@ -1209,27 +1221,27 @@ func TestHaveMetadata_FailureMessages(t *testing.T) {
 
 	// Test failure message for missing key
 	matcher := HaveMetadata("nonexistent")
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg := matcher.FailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("nonexistent"))
 	g.Expect(msg).To(ContainSubstring("does not"))
 
 	// Test failure message for wrong value
 	matcher = HaveMetadata("version", "11")
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg = matcher.FailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("11"))
 	g.Expect(msg).To(ContainSubstring("17"))
 
 	// Test negated failure message (key only)
 	matcher = HaveMetadata("version")
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg = matcher.NegatedFailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("not to have metadata"))
 
 	// Test negated failure message (key with value)
 	matcher = HaveMetadata("version", "17")
-	matcher.Match(layer)
+	_, _ = matcher.Match(layer)
 	msg = matcher.NegatedFailureMessage(layer)
 	g.Expect(msg).To(ContainSubstring("not to have metadata"))
 	g.Expect(msg).To(ContainSubstring("17"))

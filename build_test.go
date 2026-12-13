@@ -266,8 +266,8 @@ func TestBuildTest_WithExistingLayer(t *testing.T) {
 
 	result := bptest.NewBuildTest().
 		WithExistingLayer("jdk", &bptest.LayerConfig{
-			Build: true,
-			Cache: true,
+			Build:    true,
+			Cache:    true,
 			Metadata: map[string]any{"version": "11"},
 			Files: map[string][]byte{
 				"marker.txt": []byte("previous build"),
@@ -483,9 +483,15 @@ func TestBuildTest_LayerEnvironmentVariables(t *testing.T) {
 		}
 
 		// Write env vars
-		os.WriteFile(filepath.Join(envBuildDir, "JAVA_HOME.override"), []byte("/layers/jdk"), 0644)
-		os.WriteFile(filepath.Join(envLaunchDir, "JAVA_TOOL_OPTIONS.default"), []byte("-XX:+UseG1GC"), 0644)
-		os.WriteFile(filepath.Join(envSharedDir, "PATH.prepend"), []byte("/layers/jdk/bin"), 0644)
+		if err := os.WriteFile(filepath.Join(envBuildDir, "JAVA_HOME.override"), []byte("/layers/jdk"), 0644); err != nil {
+			return libcnb.BuildResult{}, err
+		}
+		if err := os.WriteFile(filepath.Join(envLaunchDir, "JAVA_TOOL_OPTIONS.default"), []byte("-XX:+UseG1GC"), 0644); err != nil {
+			return libcnb.BuildResult{}, err
+		}
+		if err := os.WriteFile(filepath.Join(envSharedDir, "PATH.prepend"), []byte("/layers/jdk/bin"), 0644); err != nil {
+			return libcnb.BuildResult{}, err
+		}
 
 		result := libcnb.NewBuildResult()
 		result.Layers = append(result.Layers, layer)
@@ -532,15 +538,23 @@ func TestBuildTest_LayerFileContent(t *testing.T) {
 		if err := os.MkdirAll(filepath.Join(layer.Path, "conf"), 0755); err != nil {
 			return libcnb.BuildResult{}, err
 		}
-		os.WriteFile(filepath.Join(layer.Path, "conf", "app.properties"), []byte("key=value\nfoo=bar"), 0644)
-		os.WriteFile(filepath.Join(layer.Path, "conf", "binary.dat"), []byte{0x00, 0x01, 0x02}, 0644)
+		if err := os.WriteFile(filepath.Join(layer.Path, "conf", "app.properties"), []byte("key=value\nfoo=bar"), 0644); err != nil {
+			return libcnb.BuildResult{}, err
+		}
+		if err := os.WriteFile(filepath.Join(layer.Path, "conf", "binary.dat"), []byte{0x00, 0x01, 0x02}, 0644); err != nil {
+			return libcnb.BuildResult{}, err
+		}
 
 		// Create lib directory with files
 		if err := os.MkdirAll(filepath.Join(layer.Path, "lib"), 0755); err != nil {
 			return libcnb.BuildResult{}, err
 		}
-		os.WriteFile(filepath.Join(layer.Path, "lib", "app.jar"), []byte("jar content"), 0644)
-		os.WriteFile(filepath.Join(layer.Path, "lib", "utils.jar"), []byte("utils"), 0644)
+		if err := os.WriteFile(filepath.Join(layer.Path, "lib", "app.jar"), []byte("jar content"), 0644); err != nil {
+			return libcnb.BuildResult{}, err
+		}
+		if err := os.WriteFile(filepath.Join(layer.Path, "lib", "utils.jar"), []byte("utils"), 0644); err != nil {
+			return libcnb.BuildResult{}, err
+		}
 
 		result := libcnb.NewBuildResult()
 		result.Layers = append(result.Layers, layer)
@@ -738,8 +752,12 @@ func TestBuildTest_LayerExecDFiles(t *testing.T) {
 		if err := os.MkdirAll(execDDir, 0755); err != nil {
 			return libcnb.BuildResult{}, err
 		}
-		os.WriteFile(filepath.Join(execDDir, "0-setup"), []byte("#!/bin/bash"), 0755)
-		os.WriteFile(filepath.Join(execDDir, "1-configure"), []byte("#!/bin/bash"), 0755)
+		if err := os.WriteFile(filepath.Join(execDDir, "0-setup"), []byte("#!/bin/bash"), 0755); err != nil {
+			return libcnb.BuildResult{}, err
+		}
+		if err := os.WriteFile(filepath.Join(execDDir, "1-configure"), []byte("#!/bin/bash"), 0755); err != nil {
+			return libcnb.BuildResult{}, err
+		}
 
 		result := libcnb.NewBuildResult()
 		result.Layers = append(result.Layers, layer)
@@ -815,8 +833,11 @@ func TestBuildTest_WithPlan(t *testing.T) {
 
 func TestBuildTest_WithStackID(t *testing.T) {
 	builder := func(ctx libcnb.BuildContext) (libcnb.BuildResult, error) {
-		if ctx.StackID != "io.buildpacks.stacks.jammy" {
-			t.Errorf("expected stack ID io.buildpacks.stacks.jammy, got %s", ctx.StackID)
+		// libcnb still populates StackID for stack-based buildpacks; there is no
+		// non-deprecated replacement to assert against yet.
+		stackID := ctx.StackID //nolint:staticcheck // no non-deprecated equivalent exists
+		if stackID != "io.buildpacks.stacks.jammy" {
+			t.Errorf("expected stack ID io.buildpacks.stacks.jammy, got %s", stackID)
 		}
 		return libcnb.NewBuildResult(), nil
 	}
@@ -1065,7 +1086,7 @@ func TestBuildTest_WithBuildpackSymlink(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to create target dir: %v", err)
 	}
-	defer os.RemoveAll(targetDir)
+	defer func() { _ = os.RemoveAll(targetDir) }()
 
 	// Create a file in the target directory
 	if err := os.WriteFile(filepath.Join(targetDir, "dependency.tgz"), []byte("mock dependency"), 0644); err != nil {
@@ -1134,7 +1155,7 @@ func TestBuildTest_WithBuildpackDependencyCache(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to create target dir: %v", err)
 	}
-	defer os.RemoveAll(targetDir)
+	defer func() { _ = os.RemoveAll(targetDir) }()
 
 	// Create a mock dependency file
 	if err := os.WriteFile(filepath.Join(targetDir, "jdk-17.tar.gz"), []byte("mock jdk"), 0644); err != nil {
@@ -1168,7 +1189,7 @@ func TestDetectTest_WithBuildpackSymlink(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to create target dir: %v", err)
 	}
-	defer os.RemoveAll(targetDir)
+	defer func() { _ = os.RemoveAll(targetDir) }()
 
 	// Create a file in the target directory
 	if err := os.WriteFile(filepath.Join(targetDir, "cached-file.txt"), []byte("cached content"), 0644); err != nil {
@@ -1202,7 +1223,7 @@ func TestBuildTest_FromBuildpack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to create temp dir: %v", err)
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	buildpackTOML := `api = "0.8"
 
@@ -1253,7 +1274,7 @@ func TestBuildTest_FromBuildpack_WithDependencyCache(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to create temp dir: %v", err)
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	buildpackTOML := `api = "0.8"
 
@@ -1271,7 +1292,7 @@ version = "1.0.0"
 	if err != nil {
 		t.Fatalf("failed to create cache dir: %v", err)
 	}
-	defer os.RemoveAll(cacheDir)
+	defer func() { _ = os.RemoveAll(cacheDir) }()
 
 	if err := os.WriteFile(filepath.Join(cacheDir, "dep.tar.gz"), []byte("mock dep"), 0644); err != nil {
 		t.Fatalf("failed to write mock dep: %v", err)
@@ -1304,7 +1325,7 @@ func TestDetectTest_FromBuildpack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to create temp dir: %v", err)
 	}
-	defer os.RemoveAll(tmpDir)
+	defer func() { _ = os.RemoveAll(tmpDir) }()
 
 	buildpackTOML := `api = "0.8"
 

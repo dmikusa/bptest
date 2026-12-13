@@ -26,7 +26,7 @@ import (
 
 func TestManager_CreateTempDir(t *testing.T) {
 	m := testdir.NewManager()
-	defer m.Cleanup()
+	defer func() { _ = m.Cleanup() }()
 
 	dir, err := m.CreateTempDir("test-")
 	if err != nil {
@@ -45,7 +45,7 @@ func TestManager_CreateTempDir(t *testing.T) {
 
 func TestManager_CreateMultipleTempDirs(t *testing.T) {
 	m := testdir.NewManager()
-	defer m.Cleanup()
+	defer func() { _ = m.Cleanup() }()
 
 	dir1, err := m.CreateTempDir("test1-")
 	if err != nil {
@@ -69,7 +69,7 @@ func TestManager_CreateMultipleTempDirs(t *testing.T) {
 
 func TestManager_WriteFile(t *testing.T) {
 	m := testdir.NewManager()
-	defer m.Cleanup()
+	defer func() { _ = m.Cleanup() }()
 
 	dir, err := m.CreateTempDir("test-")
 	if err != nil {
@@ -95,7 +95,7 @@ func TestManager_WriteFile(t *testing.T) {
 
 func TestManager_WriteFileString(t *testing.T) {
 	m := testdir.NewManager()
-	defer m.Cleanup()
+	defer func() { _ = m.Cleanup() }()
 
 	dir, err := m.CreateTempDir("test-")
 	if err != nil {
@@ -120,7 +120,7 @@ func TestManager_WriteFileString(t *testing.T) {
 
 func TestManager_WriteFile_CreatesParentDirs(t *testing.T) {
 	m := testdir.NewManager()
-	defer m.Cleanup()
+	defer func() { _ = m.Cleanup() }()
 
 	dir, err := m.CreateTempDir("test-")
 	if err != nil {
