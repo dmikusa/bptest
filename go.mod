@@ -5,7 +5,7 @@ go 1.26.7
 require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/buildpacks/libcnb/v2 v2.1.0
-	github.com/onsi/gomega v1.46.0
+	github.com/onsi/gomega v1.47.0
 )
 
 require (
